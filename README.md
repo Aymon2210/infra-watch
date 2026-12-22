@@ -13,7 +13,7 @@ The live demo is a browser-only simulation. The local monitoring stack runs sepa
 - Monitors three local HTTP/TCP endpoints: an employee directory, support portal and directory network path.
 - Detects elevated latency and outages with consecutive-sample thresholds, consolidating failures into incident episodes.
 - Stores check history and incident state in SQLite; exposes a read-only JSON API and CSV export.
-- Provides a responsive service inventory, availability history, latency metrics, incident timeline and triage runbook.
+- Provides a responsive service inventory, availability history, latency metrics, incident timeline, sample-based reliability objectives, triage runbook and exportable shift handover.
 - Includes an interactive browser-only simulation (`index.html`) with outage, latency and recovery controls.
 - Includes Docker Compose, repeatable incident drills, automated tests and a CI workflow.
 
@@ -77,6 +77,7 @@ Stop/restart a service for a connectivity failure. Use unique FAILURE_FLAG and S
 python -m unittest discover -s tests -v
 python tests/smoke.py
 node --check dashboard.js
+node --test tests/dashboard.test.js
 ```
 
 The smoke test launches real local services and checks HTTP degradation, HTTP failure with TCP available, incident escalation and recovery, API, assets and CSV. CI tests and builds containers; the initial GitHub Actions run passed. It does not deploy a production service.
