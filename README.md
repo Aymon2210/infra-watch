@@ -4,6 +4,10 @@
 
 An operations console for monitoring internal workplace systems, distinguishing network connectivity from application health, recording latency and availability, and following incidents through recovery.
 
+**[Open the interactive dashboard](https://aymon2210.github.io/infra-watch/)** · [Automated checks](https://github.com/Aymon2210/infra-watch/actions)
+
+The live demo is a browser-only simulation. The local monitoring stack runs separately.
+
 ## What it does
 
 - Monitors three local HTTP/TCP endpoints: an employee directory, support portal and directory network path.
@@ -75,7 +79,7 @@ python tests/smoke.py
 node --check dashboard.js
 ```
 
-The smoke test launches real local services and checks HTTP degradation, HTTP failure with TCP available, incident escalation and recovery, API, assets and CSV. CI is configured to test and build containers; it does not deploy a production service.
+The smoke test launches real local services and checks HTTP degradation, HTTP failure with TCP available, incident escalation and recovery, API, assets and CSV. CI tests and builds containers; the initial GitHub Actions run passed. It does not deploy a production service.
 
 ## Design choices and limitations
 
