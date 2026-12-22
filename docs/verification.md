@@ -12,3 +12,5 @@ The browser simulation runs separately from the backend and uses synthetic histo
 - [Public interactive demo](https://aymon2210.github.io/infra-watch/): loaded successfully; outage control changed operational services from 3/3 to 2/3, opened one incident, and recovery returned the dashboard to 3/3 with zero open incidents. These are synthetic UI events, not physical infrastructure outages.
 
 The simulated DOM test validates the dashboard objective indicators, outage, recovery, filtering and incident closure. The enhanced interface has been locally tested; remote CI and Pages updates are separately verified.
+
+The scheduler concurrency unit test uses a two-probe barrier to verify independence. The bounded worker pool and serialized persistence passed all 11 Python unit tests and the local end-to-end smoke test.
