@@ -10,3 +10,5 @@ The browser simulation runs separately from the backend and uses synthetic histo
 - Local integration smoke test: passed for HTTP/TCP probes, latency degradation, outage, escalation, deduplication, recovery and CSV.
 - [GitHub Actions run 1](https://github.com/Aymon2210/infra-watch/actions/runs/50980461367): success, including container smoke check.
 - [Public interactive demo](https://aymon2210.github.io/infra-watch/): loaded successfully; outage control changed operational services from 3/3 to 2/3, opened one incident, and recovery returned the dashboard to 3/3 with zero open incidents. These are synthetic UI events, not physical infrastructure outages.
+
+The simulated DOM test validates the dashboard objective indicators, outage, recovery, filtering and incident closure. The enhanced interface has been locally tested; remote CI and Pages updates are separately verified.
