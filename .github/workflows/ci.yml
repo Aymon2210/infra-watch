@@ -14,6 +14,10 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
       - run: python tests/smoke.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/dashboard.test.js
       - run: docker compose up -d --build
       - name: Check dashboard API
         run: |
