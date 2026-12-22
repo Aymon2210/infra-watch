@@ -1,6 +1,7 @@
 """Local lab for corporate IT monitoring, incident detection and reporting."""
 import argparse
 import csv
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import io
 import json
 import logging
@@ -156,12 +157,23 @@ def load_targets(path):
 
 
 def monitor_loop(db,targets,interval,threshold,stop):
-    while not stop.is_set():
-        start=time.monotonic()
-        for target in targets:
-            if stop.is_set(): return
-            record(db,probe(target),threshold)
-        stop.wait(max(0,interval-(time.monotonic()-start)))
+    # Independent, bounded probes avoid head-of-line blocking when one service is slow.
+    # Persist results on the scheduler thread to keep SQLite writes serialized.
+    with ThreadPoolExecutor(max_workers=min(8,len(targets))) as pool:
+        while not stop.is_set():
+            start=time.monotonic()
+            tasks={pool.submit(probe,target):target for target in targets}
+            for future in as_completed(tasks):
+                if stop.is_set(): return
+                target=tasks[future]
+                try:
+                    result=future.result()
+                except Exception as exc:
+                    LOG.exception("Unexpected probe failure: %s",target["name"])
+                    result={"service":target["name"],"checked_at":utcnow(),"healthy":False,
+                        "latency_ms":0,"detail":type(exc).__name__,"observation":"down"}
+                record(db,result,threshold)
+            stop.wait(max(0,interval-(time.monotonic()-start)))
 
 
 def history_csv(db,targets):
