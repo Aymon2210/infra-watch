@@ -84,7 +84,7 @@ The smoke test launches real local services and checks HTTP degradation, HTTP fa
 
 ## Design choices and limitations
 
-Availability represents successful checks / sampled checks, not a time-weighted SLA. P95 uses successful responses only; TCP connection time and HTTP response time are separate signals. History retains the latest 1,000 checks per service. The current design uses sequential probes and one local SQLite database. A production version would require authentication, HTTPS, alert routing, target allowlisting, more robust scheduling and deployment controls. Do not expose this unauthenticated lab to the public internet.
+Availability represents successful checks / sampled checks, not a time-weighted SLA. P95 uses successful responses only; TCP connection time and HTTP response time are separate signals. History retains the latest 1,000 checks per service. The current design uses up to eight concurrent probes and serializes writes into one local SQLite database. A production version would require authentication, HTTPS, alert routing, target allowlisting, more robust scheduling and deployment controls. Do not expose this unauthenticated lab to the public internet.
 
 This is a simulated, educational project, not Rakuten software or production engineering experience. The implementation was developed with coding-assistant support; the accompanying learning guide is intended for hands-on experimentation and personal contributions.
 
