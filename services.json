@@ -1,0 +1,5 @@
+[
+ {"name":"Employee directory","category":"Identity & workplace","type":"http","url":"http://127.0.0.1:8001/health","warn_ms":500},
+ {"name":"IT support portal","category":"Business technology","type":"http","url":"http://127.0.0.1:8002/health","warn_ms":500},
+ {"name":"Directory network path","category":"Network connectivity","type":"tcp","host":"127.0.0.1","port":8001,"warn_ms":150}
+]
