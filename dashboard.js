@@ -30,6 +30,19 @@ function drill(observation){
 }
 function metric(label,value,note,cls=""){const d=el("article","metric");d.append(el("label","",label),el("strong",cls,value),el("small","",note));return d;}
 function pill(state){return el("span","tag "+state,titles[state]||state);}
+function duration(start,end){
+ const sec=Math.max(0,Math.round((new Date(end)-new Date(start))/1000));
+ return sec<60?sec+"s":Math.floor(sec/60)+"m "+sec%60+"s";
+}
+function renderObjectives(services){
+ const box=$("objectiveRows");box.replaceChildren();
+ for(const s of services){
+  const total=s.history.length,failed=s.history.filter(h=>!h.healthy).length,allowed=Math.floor(total*.005);
+  const item=el("div","objective-card");
+  item.append(el("b","",s.service),el("strong",total&&failed>allowed?"badText":"goodText",total?s.uptime_pct.toFixed(2)+"%":"—"),el("small","",total?failed+" failed / "+total+" checks · "+allowed+" allowed at target":"Awaiting samples"),el("span","tag "+(!total?"unknown":failed>allowed?"down":"operational"),!total?"No data":failed>allowed?"Below objective":"Meets objective"));
+  box.append(item);
+ }
+}
 function render(){
  const services=data.services,incidents=data.incidents,operational=services.filter(s=>s.state==="operational").length,open=incidents.filter(i=>!i.closed_at).length;
  const history=services.flatMap(s=>s.history),ratio=history.length?100*history.reduce((s,h)=>s+(h.healthy?1:0),0)/history.length:null;
@@ -42,9 +55,9 @@ function render(){
   for(const h of s.history){const b=el("i",stateClass(h.observation));b.title=clock(h.checked_at)+" · "+h.detail+" · "+num(h.latency_ms)+" ms";strip.append(b);}row.append(head,strip);health.append(row);
   const lr=el("div","latency"),line=el("div","line"),track=el("div","track"),fill=el("span");line.append(el("span","",s.service),el("span","",s.p95_ms==null?"—":num(s.p95_ms)+" ms"));fill.style.width=((s.p95_ms||0)/maximum*100)+"%";if(s.p95_ms>s.warn_ms)fill.style.background="#cc8b2e";track.append(fill);lr.append(line,track);latency.append(lr);
  }
- renderTable();
+ renderObjectives(services);renderTable();
  $("incidentBadge").textContent=open+" open";$("incidentBadge").className="tag "+(open?"down":"operational");const timeline=$("timeline");timeline.replaceChildren();
- for(const i of incidents){const e=el("div","event"),sym=el("span","symbol",i.closed_at?"✓":"!"),body=el("div","eventMain");body.append(el("b","",i.service+" — "+(i.closed_at?"resolved":titles[i.severity])),el("p","",i.detail+" · Opened "+clock(i.opened_at)+(i.closed_at?" · Restored "+clock(i.closed_at):"")));e.append(sym,body,el("time","",i.opened_at.slice(0,10)));timeline.append(e);}
+ for(const i of incidents){const e=el("div","event"),sym=el("span","symbol",i.closed_at?"✓":"!"),body=el("div","eventMain");body.append(el("b","",i.service+" — "+(i.closed_at?"resolved":titles[i.severity])),el("p","",i.detail+" · Opened "+clock(i.opened_at)+(i.closed_at?" · Restored "+clock(i.closed_at)+" · Duration "+duration(i.opened_at,i.closed_at):" · Open for "+duration(i.opened_at,data.generated_at))));e.append(sym,body,el("time","",i.opened_at.slice(0,10)));timeline.append(e);}
  if(!incidents.length)timeline.append(el("div","empty","No confirmed incidents."));
  const sel=$("runbookService");sel.replaceChildren();for(const s of services){const op=el("option","",s.service);op.value=s.service;sel.append(op);}
  if(!selected||!services.some(s=>s.service===selected))selected=services.find(s=>s.state==="down"||s.state==="degraded")?.service||services[0]?.service;
@@ -69,4 +82,15 @@ async function update(){
 $("refresh").addEventListener("click",update);$("window").addEventListener("change",update);$("statusFilter").addEventListener("change",()=>{if(data)renderTable()});$("runbookService").addEventListener("change",()=>{selected=$("runbookService").value;renderRunbook()});
 $("simulateDown").addEventListener("click",()=>drill("down"));$("simulateSlow").addEventListener("click",()=>drill("degraded"));$("simulateRecovery").addEventListener("click",()=>drill("operational"));
 $("export").addEventListener("click",()=>{const a=el("a");if(!isDemo){a.href="/api/export";a.click();return;}const csv=["service,checked_at,healthy,latency_ms,observation,detail",...demo.services.flatMap(s=>s.history.map(h=>[s.service,h.checked_at,h.healthy,h.latency_ms,h.observation,h.detail].join(",")))].join("\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.href=url;a.download="infrawatch-demo-checks.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+$("handover").addEventListener("click",()=>{
+ if(!data)return;
+ const lines=["# InfraWatch shift handover","Generated: "+data.generated_at,(isDemo?"Synthetic simulation":"Local monitored services"),"Window: "+$("window").value+" samples","", "## Service status"];
+ for(const s of data.services)lines.push("- "+s.service+": "+titles[s.state]+"; availability "+(s.uptime_pct==null?"N/A":s.uptime_pct.toFixed(2)+"%")+"; P95 "+num(s.p95_ms)+" ms; last result "+s.detail);
+ lines.push("","## Open incidents");
+ const open=data.incidents.filter(i=>!i.closed_at);
+ for(const i of open)lines.push("- "+i.service+": "+titles[i.severity]+" since "+i.opened_at+"; "+i.detail);
+ if(!open.length)lines.push("No confirmed open incidents.");
+ lines.push("","## Follow-up","Confirm scope and evidence, assign an owner, use approved mitigation, and validate recovery.");
+ const a=el("a"),url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"}));a.href=url;a.download="infrawatch-handover.md";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 if(isDemo){$("demoBanner").hidden=false;$("modeLabel").textContent="Interactive simulation";}update();if(!isDemo)setInterval(update,5000);
