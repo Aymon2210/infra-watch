@@ -30,4 +30,8 @@ test("simulation: outage and recovery, objective breach, state filter",()=>{
  elements.guidedRecovery.fire("click");
  assert.equal(elements.incidentBadge.textContent,"0 open");
  assert.match(elements.timeline.children[0].children[1].children[0].textContent,/resolved/);
+ elements.drillTarget.value="Directory network path";
+ elements.simulateDown.fire("click");
+ assert.match(elements.diagnosis.children[0].textContent,/Network connectivity failure/);
+ assert.match(elements.diagnosis.children[2].textContent,/TCP connection refused/);
 });

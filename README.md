@@ -85,6 +85,10 @@ node --test tests/dashboard.test.js
 
 The smoke test launches real local services and checks HTTP degradation, HTTP failure with TCP available, incident escalation and recovery, API, assets and CSV. CI tests and builds containers; the initial GitHub Actions run passed. It does not deploy a production service.
 
+## Monitoring freshness
+
+The status API exposes freshness separately from endpoint state. A sample is stale after the larger of 15 seconds or three configured probe intervals. An awaiting or stale sample is not an endpoint outage; verify monitoring before diagnosing the service. The browser demo distinguishes TCP connection failure from HTTP 503.
+
 ## Alert bridge and telemetry
 
 Run `python scripts/alert_bridge.py --once` with the monitor running to preview notifications. Opt-in delivery requires an HTTPS `INFRAWATCH_WEBHOOK_URL` and `--deliver`; the bridge may initially report retained incident history. Delivery state is stored locally. Live delivery has not been tested. Resource measurements represent the monitor environment, not each target service; CPU requires two samples. Guided recovery only changes the synthetic browser demo.

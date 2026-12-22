@@ -216,7 +216,20 @@ def resource_metrics():
             "source":"Monitoring host OS /proc and workspace filesystem; container namespace may differ."}
 
 
-def handler_for(db,targets):
+def check_freshness(services, interval, generated_at):
+    """Freshness is separate from endpoint health; stale samples are not evidence of an outage."""
+    now = datetime.fromisoformat(generated_at)
+    max_age = max(15, interval * 3)
+    for service in services:
+        stamp = service.get("checked_at")
+        age = max(0, (now - datetime.fromisoformat(stamp)).total_seconds()) if stamp else None
+        service["sample_age_seconds"] = round(age, 1) if age is not None else None
+        service["freshness"] = "awaiting" if age is None else "stale" if age > max_age else "fresh"
+    return {"max_age_seconds": max_age, "stale": sum(s["freshness"] == "stale" for s in services),
+            "awaiting": sum(s["freshness"] == "awaiting" for s in services)}
+
+
+def handler_for(db,targets,interval=10):
     assets={"/":("dashboard.html","text/html; charset=utf-8"),"/dashboard.css":("dashboard.css","text/css; charset=utf-8"),"/dashboard.js":("dashboard.js","text/javascript; charset=utf-8")}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -228,6 +241,7 @@ def handler_for(db,targets):
                 try: window=int(parse_qs(path.query).get("window",["30"])[0])
                 except ValueError: self.send_error(400,"Invalid window");return
                 status=snapshot(db,targets,window);status["resources"]=resource_metrics()
+                status["freshness"]=check_freshness(status["services"],interval,status["generated_at"])
                 body,content=json.dumps(status).encode(),"application/json"
             elif path.path=="/api/export":
                 body,content=history_csv(db,targets),"text/csv; charset=utf-8"
@@ -259,7 +273,7 @@ def main():
     initialize(a.db)
     stop=threading.Event()
     work=threading.Thread(target=monitor_loop,args=(a.db,targets,a.interval,a.threshold,stop),daemon=True)
-    with ThreadingHTTPServer((a.host,a.port),handler_for(a.db,targets)) as server:
+    with ThreadingHTTPServer((a.host,a.port),handler_for(a.db,targets,a.interval)) as server:
         work.start();LOG.info("Dashboard: http://%s:%s",a.host,a.port)
         try: server.serve_forever()
         except KeyboardInterrupt: pass

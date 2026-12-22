@@ -20,11 +20,11 @@ function initDemo(){
 }
 let demo=initDemo();
 function drill(observation){
- const s=demo.services.find(x=>x.service===$("drillTarget").value)||demo.services[0],t=now(),lat=observation==="degraded"?860:observation==="down"?12:82,detail=observation==="down"?"HTTP 503":"HTTP 200";
+ const s=demo.services.find(x=>x.service===$("drillTarget").value)||demo.services[0],t=now(),tcp=s.check_type==="TCP",lat=observation==="degraded"?(tcp?240:860):observation==="down"?12:tcp?16:82,detail=observation==="down"?(tcp?"TCP connection refused":"HTTP 503"):(tcp?"TCP connection successful":"HTTP 200");
  for(let i=0;i<2;i++)s.history.push(sample(s.service,new Date(Date.now()+i).toISOString(),observation,lat,detail));
  const open=demo.incidents.find(i=>i.service===s.service&&!i.closed_at);
  if(observation==="operational"&&open)open.closed_at=t;
- else if(observation!=="operational"&&!open)demo.incidents.unshift({id:Date.now(),service:s.service,severity:observation,opened_at:t,closed_at:null,detail:observation==="degraded"?"Elevated response latency":detail});
+ else if(observation!=="operational"&&!open)demo.incidents.unshift({id:Math.max(0,...demo.incidents.map(i=>i.id))+1,service:s.service,severity:observation,opened_at:t,closed_at:null,detail:observation==="degraded"?"Elevated response latency":detail});
  else if(open&&observation==="down")open.severity="down";
  s.state=observation;update();
 }
@@ -48,6 +48,8 @@ function render(){
  const history=services.flatMap(s=>s.history),ratio=history.length?100*history.reduce((s,h)=>s+(h.healthy?1:0),0)/history.length:null;
  $("metrics").replaceChildren(metric("Monitored services",services.length,"Corporate IT service inventory"),metric("Operational",operational+"/"+services.length,"Confirmed monitoring states",operational===services.length?"goodText":"badText"),metric("Observed availability",ratio===null?"—":ratio.toFixed(1)+"%","Successful probes in selected window"),metric("Open incidents",open,open?"Requires triage":"No active incident",open?"badText":"goodText"));
  $("updated").textContent="Last updated "+clock(data.generated_at);
+ const f=data.freshness; $("freshnessStatus").textContent=isDemo?"Simulation · sample freshness is illustrative":f?(f.stale||f.awaiting?f.stale+" stale · "+f.awaiting+" awaiting · verify monitoring before interpreting status":"All samples fresh (threshold "+f.max_age_seconds+"s)"):"Sample freshness unavailable";
+ $("freshnessStatus").className=f&&(f.stale||f.awaiting)?"tag degraded":"tag";
  const health=$("healthRows"),latency=$("latencyRows");health.replaceChildren();latency.replaceChildren();const maximum=Math.max(1,...services.map(s=>s.p95_ms||0));
  for(const s of services){
   const row=el("div","healthrow"),head=el("div","healthhead"),strip=el("div","strip");head.append(el("span","",s.service),el("span","",s.uptime_pct==null?"—":s.uptime_pct.toFixed(1)+"%"));
@@ -66,7 +68,7 @@ function render(){
 function renderTable(){
  const tbody=$("services");tbody.replaceChildren();const filter=$("statusFilter").value;
  for(const s of data.services.filter(s=>filter==="all"||s.state===filter)){
-  const r=el("tr"),n=el("td");n.append(el("b","",s.service),el("small","",s.category));const state=el("td");state.append(pill(s.state));
+  const r=el("tr"),n=el("td");n.append(el("b","",s.service),el("small","",s.category));const state=el("td");state.append(pill(s.state));if(s.freshness&&s.freshness!=="fresh")state.append(el("small","badText",s.freshness==="stale"?"Stale sample":"Awaiting sample"));
   r.append(n,state,...[s.check_type,s.uptime_pct==null?"—":s.uptime_pct.toFixed(1)+"%",s.latency_ms==null?"—":num(s.latency_ms)+" ms",clock(s.checked_at)].map(v=>el("td","",v)));tbody.append(r);
  }
  if(!tbody.children.length){const r=el("tr"),td=el("td","empty","No services match.");td.colSpan=6;r.append(td);tbody.append(r);}
@@ -79,6 +81,7 @@ function renderRunbook(){
 let acknowledged=new Set();
 function diagnose(s,services){
  const deps=(s.depends_on||[]).map(n=>services.find(x=>x.service===n)).filter(Boolean);
+ if(deps.some(d=>d.freshness&&d.freshness!=="fresh"))return ["Dependency evidence incomplete","At least one dependency has stale or missing samples. Verify monitoring freshness before attributing the fault."];
  const unavailable=deps.filter(d=>d.state==="down");
  if(unavailable.length)return ["Dependency unavailable","Configured dependency "+unavailable.map(d=>d.service).join(", ")+" is down. Verify network access and dependency health first."];
  if(s.state==="down"&&s.check_type==="HTTP"&&deps.some(d=>d.state==="operational"))return ["Application-layer failure","HTTP failed while the configured TCP dependency is operational. Inspect application health, logs and upstream services."];
@@ -99,10 +102,11 @@ function renderWorkbench(services,incidents){
  for(const [label,key] of [["CPU utilization","cpu_pct"],["Memory utilization","memory_pct"],["Disk utilization","disk_pct"]]){
   const v=source[key];const c=el("div","objective-card");c.append(el("b","",label),el("strong",v>=85?"badText":"goodText",v==null?"—":v+"%"));const track=el("div","track"),fill=el("span");fill.style.width=(v??0)+"%";track.append(fill);c.append(track);resource.append(c);
  }
- const target=services.find(x=>x.state==="down")||services.find(x=>x.state==="degraded");
+ const trusted=services.filter(s=>!s.freshness||s.freshness==="fresh");
+ const target=trusted.find(x=>x.state==="down")||trusted.find(x=>x.state==="degraded");
  const box=$("diagnosis");box.replaceChildren();
  if(target){const [title,detail]=diagnose(target,services);box.append(el("b","",target.service+" · "+title),el("p","",detail),el("small","","Evidence: "+target.detail+" · "+num(target.latency_ms)+" ms · rule-based hypothesis, not confirmed root cause."));}
- else box.append(el("b","","No confirmed active fault"),el("p","","Run an incident drill to explore the response workflow."));
+ else box.append(el("b","",services.some(s=>s.freshness==="stale"||s.freshness==="awaiting")?"Monitoring evidence incomplete":"No confirmed active fault"),el("p","",isDemo?"Run an incident drill to explore the response workflow.":"Check freshness and probe history before drawing conclusions."));
  $("recoveryControls").hidden=!isDemo||!target;
  const alerts=$("alertRows");alerts.replaceChildren();
  for(const i of incidents.slice(0,8)){
