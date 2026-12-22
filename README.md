@@ -16,6 +16,9 @@ The live demo is a browser-only simulation. The local monitoring stack runs sepa
 - Provides a responsive service inventory, availability history, latency metrics, incident timeline, sample-based reliability objectives, triage runbook and exportable shift handover.
 - Includes an interactive browser-only simulation (`index.html`) with outage, latency and recovery controls.
 - Includes Docker Compose, repeatable incident drills, automated tests and a CI workflow.
+- Maps configured service dependencies, presents CPU/memory/disk telemetry, and generates evidence-based diagnostic hypotheses.
+- Includes a session-local alert acknowledgement inbox, simulated guided recovery and downloadable incident reviews.
+- Optional HTTPS webhook bridge for Slack-compatible notifications; dry run by default.
 
 ## Architecture
 
@@ -81,6 +84,10 @@ node --test tests/dashboard.test.js
 ```
 
 The smoke test launches real local services and checks HTTP degradation, HTTP failure with TCP available, incident escalation and recovery, API, assets and CSV. CI tests and builds containers; the initial GitHub Actions run passed. It does not deploy a production service.
+
+## Alert bridge and telemetry
+
+Run `python scripts/alert_bridge.py --once` with the monitor running to preview notifications. Opt-in delivery requires an HTTPS `INFRAWATCH_WEBHOOK_URL` and `--deliver`; the bridge may initially report retained incident history. Delivery state is stored locally. Live delivery has not been tested. Resource measurements represent the monitor environment, not each target service; CPU requires two samples. Guided recovery only changes the synthetic browser demo.
 
 ## Design choices and limitations
 

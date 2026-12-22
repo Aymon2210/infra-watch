@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import socket
+import shutil
 import sqlite3
 import threading
 import time
@@ -132,7 +133,7 @@ def snapshot(db,targets=None,window=30):
             state=states.get(name,{}).get("state","unknown")
             services.append({"service":name,"category":target.get("category","Application"),
                 "check_type":target.get("type","http").upper(),"warn_ms":target.get("warn_ms",500),
-                "state":state,"checked_at":last.get("checked_at"),"detail":last.get("detail","Awaiting samples"),
+                "depends_on":target.get("depends_on",[]), "state":state,"checked_at":last.get("checked_at"),"detail":last.get("detail","Awaiting samples"),
                 "latency_ms":last.get("latency_ms"),"uptime_pct":round(100*sum(r["healthy"] for r in rows)/len(rows),2) if rows else None,
                 "p95_ms":quantile([r["latency_ms"] for r in rows if r["healthy"]]),
                 "history":rows})
@@ -153,6 +154,10 @@ def load_targets(path):
             if not isinstance(t.get("url"),str) or urlparse(t["url"]).scheme not in ("http","https") or not urlparse(t["url"]).hostname: raise ValueError("Target URL must be HTTP or HTTPS")
         else: raise ValueError("Unsupported probe type")
         if not isinstance(t.get("warn_ms",500),(int,float)) or t.get("warn_ms",500)<=0: raise ValueError("warn_ms must be positive")
+    for t in targets:
+        deps=t.get("depends_on",[])
+        if not isinstance(deps,list) or any(not isinstance(d,str) or d not in names or d==t["name"] for d in deps):
+            raise ValueError("Invalid dependency")
     return targets
 
 
@@ -186,6 +191,31 @@ def history_csv(db,targets):
     return out.getvalue().encode()
 
 
+# Read-only monitoring host telemetry; /proc can reflect the host in containers.
+_resource_lock=threading.Lock()
+_prior_cpu=None
+def resource_metrics():
+    global _prior_cpu
+    cpu=None; ram=None
+    with _resource_lock:
+        try:
+            fields=list(map(int,Path("/proc/stat").read_text().splitlines()[0].split()[1:9]))
+            total=sum(fields);idle=fields[3]+fields[4]
+            if _prior_cpu is not None:
+                dt=total-_prior_cpu[0]; di=idle-_prior_cpu[1]
+                if dt>0: cpu=round(max(0,min(100,100*(dt-di)/dt)),1)
+            _prior_cpu=(total,idle)
+        except (OSError,ValueError,IndexError): pass
+    try:
+        mem={line.split(":")[0]:int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines() if len(line.split())>=2}
+        if mem.get("MemTotal",0)>0 and "MemAvailable" in mem:
+            ram=round(100*(1-mem["MemAvailable"]/mem["MemTotal"]),1)
+    except (OSError,ValueError,IndexError): pass
+    disk=shutil.disk_usage(ROOT)
+    return {"cpu_pct":cpu,"memory_pct":ram,"disk_pct":round(100*disk.used/disk.total,1),
+            "source":"Monitoring host OS /proc and workspace filesystem; container namespace may differ."}
+
+
 def handler_for(db,targets):
     assets={"/":("dashboard.html","text/html; charset=utf-8"),"/dashboard.css":("dashboard.css","text/css; charset=utf-8"),"/dashboard.js":("dashboard.js","text/javascript; charset=utf-8")}
     class Handler(BaseHTTPRequestHandler):
@@ -197,7 +227,8 @@ def handler_for(db,targets):
             elif path.path=="/api/status":
                 try: window=int(parse_qs(path.query).get("window",["30"])[0])
                 except ValueError: self.send_error(400,"Invalid window");return
-                body,content=json.dumps(snapshot(db,targets,window)).encode(),"application/json"
+                status=snapshot(db,targets,window);status["resources"]=resource_metrics()
+                body,content=json.dumps(status).encode(),"application/json"
             elif path.path=="/api/export":
                 body,content=history_csv(db,targets),"text/csv; charset=utf-8"
                 headers["Content-Disposition"]='attachment; filename="infrawatch-checks.csv"'

@@ -14,13 +14,13 @@ function summarizeService(s,window){
 function initDemo(){
  const definitions=[["Employee directory","Identity & workplace","HTTP",500,85],["IT support portal","Business technology","HTTP",500,105],["Directory network path","Network connectivity","TCP",150,16]];
  const base=Date.now()-600000;
- const services=definitions.map(([service,category,check_type,warn_ms,baseline],j)=>({service,category,check_type,warn_ms,state:"operational",history:Array.from({length:60},(_,i)=>sample(service,new Date(base+i*10000).toISOString(),"operational",baseline+Math.round(Math.sin(i*1.9+j)*baseline*.22),check_type==="TCP"?"TCP connection successful":"HTTP 200"))}));
+ const services=definitions.map(([service,category,check_type,warn_ms,baseline],j)=>({service,category,check_type,warn_ms,state:"operational",depends_on:service==="Employee directory"?["Directory network path"]:[],history:Array.from({length:60},(_,i)=>sample(service,new Date(base+i*10000).toISOString(),"operational",baseline+Math.round(Math.sin(i*1.9+j)*baseline*.22),check_type==="TCP"?"TCP connection successful":"HTTP 200"))}));
  for(let i=27;i<32;i++){services[1].history[i]=sample("",services[1].history[i].checked_at,"degraded",710+i,"HTTP 200");}
  return {services,incidents:[{id:1,service:"IT support portal",severity:"degraded",opened_at:services[1].history[28].checked_at,closed_at:services[1].history[33].checked_at,detail:"Elevated response latency"}],generated_at:now()};
 }
 let demo=initDemo();
 function drill(observation){
- const s=demo.services[0],t=now(),lat=observation==="degraded"?860:observation==="down"?12:82,detail=observation==="down"?"HTTP 503":"HTTP 200";
+ const s=demo.services.find(x=>x.service===$("drillTarget").value)||demo.services[0],t=now(),lat=observation==="degraded"?860:observation==="down"?12:82,detail=observation==="down"?"HTTP 503":"HTTP 200";
  for(let i=0;i<2;i++)s.history.push(sample(s.service,new Date(Date.now()+i).toISOString(),observation,lat,detail));
  const open=demo.incidents.find(i=>i.service===s.service&&!i.closed_at);
  if(observation==="operational"&&open)open.closed_at=t;
@@ -55,7 +55,7 @@ function render(){
   for(const h of s.history){const b=el("i",stateClass(h.observation));b.title=clock(h.checked_at)+" · "+h.detail+" · "+num(h.latency_ms)+" ms";strip.append(b);}row.append(head,strip);health.append(row);
   const lr=el("div","latency"),line=el("div","line"),track=el("div","track"),fill=el("span");line.append(el("span","",s.service),el("span","",s.p95_ms==null?"—":num(s.p95_ms)+" ms"));fill.style.width=((s.p95_ms||0)/maximum*100)+"%";if(s.p95_ms>s.warn_ms)fill.style.background="#cc8b2e";track.append(fill);lr.append(line,track);latency.append(lr);
  }
- renderObjectives(services);renderTable();
+ renderObjectives(services);renderTable();renderWorkbench(services,incidents);
  $("incidentBadge").textContent=open+" open";$("incidentBadge").className="tag "+(open?"down":"operational");const timeline=$("timeline");timeline.replaceChildren();
  for(const i of incidents){const e=el("div","event"),sym=el("span","symbol",i.closed_at?"✓":"!"),body=el("div","eventMain");body.append(el("b","",i.service+" — "+(i.closed_at?"resolved":titles[i.severity])),el("p","",i.detail+" · Opened "+clock(i.opened_at)+(i.closed_at?" · Restored "+clock(i.closed_at)+" · Duration "+duration(i.opened_at,i.closed_at):" · Open for "+duration(i.opened_at,data.generated_at))));e.append(sym,body,el("time","",i.opened_at.slice(0,10)));timeline.append(e);}
  if(!incidents.length)timeline.append(el("div","empty","No confirmed incidents."));
@@ -76,8 +76,54 @@ function renderRunbook(){
  const tips=s.check_type==="TCP"?["Verify hostname and port","Check DNS resolution and the TCP connection from the approved monitoring host. Review routes and firewall rules with the network owner."]:["Compare layers","Check the related TCP path, then inspect HTTP response codes and application logs. A successful TCP connection does not prove healthy HTTP."];
  for(const [title,description] of [["Confirm impact",s.service+" is "+titles[s.state].toLowerCase()+". Review recent samples, determine affected users and check whether other services are failing."],tips,["Escalate and mitigate","Share evidence with the service owner. Apply only an approved mitigation, such as restoring the simulated service; avoid unapproved production changes."],["Validate recovery","Wait for the confirmed recovery threshold, record impact and duration, review root cause and preventive follow-ups."]]){const d=el("div","runstep");d.append(el("b","",title),el("p","",description));box.append(d);}
 }
+let acknowledged=new Set();
+function diagnose(s,services){
+ const deps=(s.depends_on||[]).map(n=>services.find(x=>x.service===n)).filter(Boolean);
+ const unavailable=deps.filter(d=>d.state==="down");
+ if(unavailable.length)return ["Dependency unavailable","Configured dependency "+unavailable.map(d=>d.service).join(", ")+" is down. Verify network access and dependency health first."];
+ if(s.state==="down"&&s.check_type==="HTTP"&&deps.some(d=>d.state==="operational"))return ["Application-layer failure","HTTP failed while the configured TCP dependency is operational. Inspect application health, logs and upstream services."];
+ if(s.state==="down"&&s.check_type==="TCP")return ["Network connectivity failure","TCP connection failed. Check DNS, routes, listener and access rules with the owner."];
+ if(s.state==="degraded")return ["Elevated latency","Recent successful probes exceeded the latency threshold. Investigate resource pressure and upstream latency."];
+ if(s.state==="down")return ["Service unavailable","Review probe response and service logs; dependency evidence is incomplete."];
+ return ["No confirmed fault","Continue monitoring; a successful probe does not guarantee all user journeys are healthy."];
+}
+function renderWorkbench(services,incidents){
+ const topology=$("topologyRows");topology.replaceChildren();
+ for(const s of services){
+  const group=el("div","topology-card");
+  const deps=(s.depends_on||[]).map(n=>services.find(x=>x.service===n)).filter(Boolean);
+  for(const d of deps){const dep=el("div","topo-node");dep.append(el("b","",d.service),pill(d.state));group.append(dep,el("div","topo-arrow","↓ depends on connection above"));}
+  const current=el("div","topo-node");current.append(el("b","",s.service),pill(s.state));group.append(current);topology.append(group);
+ }
+ const source=data.resources||{},resource=$("resourceRows");resource.replaceChildren();$("resourceSource").textContent=source.source||"Resource telemetry unavailable.";
+ for(const [label,key] of [["CPU utilization","cpu_pct"],["Memory utilization","memory_pct"],["Disk utilization","disk_pct"]]){
+  const v=source[key];const c=el("div","objective-card");c.append(el("b","",label),el("strong",v>=85?"badText":"goodText",v==null?"—":v+"%"));const track=el("div","track"),fill=el("span");fill.style.width=(v??0)+"%";track.append(fill);c.append(track);resource.append(c);
+ }
+ const target=services.find(x=>x.state==="down")||services.find(x=>x.state==="degraded");
+ const box=$("diagnosis");box.replaceChildren();
+ if(target){const [title,detail]=diagnose(target,services);box.append(el("b","",target.service+" · "+title),el("p","",detail),el("small","","Evidence: "+target.detail+" · "+num(target.latency_ms)+" ms · rule-based hypothesis, not confirmed root cause."));}
+ else box.append(el("b","","No confirmed active fault"),el("p","","Run an incident drill to explore the response workflow."));
+ $("recoveryControls").hidden=!isDemo||!target;
+ const alerts=$("alertRows");alerts.replaceChildren();
+ for(const i of incidents.slice(0,8)){
+  const key=String(i.id)+":"+(i.closed_at?"closed":"opened"),r=el("div","alert-row"),desc=el("div");desc.append(el("b","",i.service+" · "+(i.closed_at?"Recovered":titles[i.severity])),el("small","",i.detail+" · "+clock(i.closed_at||i.opened_at)));
+  const btn=el("button","outline",acknowledged.has(key)?"Acknowledged":"Acknowledge");btn.disabled=acknowledged.has(key);btn.addEventListener("click",()=>{acknowledged.add(key);renderWorkbench(services,incidents);});r.append(desc,btn);alerts.append(r);
+ }
+ if(!incidents.length)alerts.append(el("p","empty","No alerts."));
+}
+$("guidedRecovery").addEventListener("click",()=>{
+ if(!isDemo)return;
+ const target=demo.services.find(s=>s.state==="down")||demo.services.find(s=>s.state==="degraded");if(!target)return;
+ $("drillTarget").value=target.service;drill("operational");
+ $("recoveryStatus").textContent="Simulated recovery applied; two successful checks recorded. Confirm service state in inventory.";
+});
+$("incidentReport").addEventListener("click",()=>{
+ if(!data)return;const lines=["# Incident review","Generated: "+data.generated_at,isDemo?"Synthetic incident lab":"Local monitoring evidence"];
+ for(const i of data.incidents){const s=data.services.find(x=>x.service===i.service);lines.push("", "## "+i.service,"State: "+(i.closed_at?"Resolved":i.severity),"Opened: "+i.opened_at,"Closed: "+(i.closed_at||"Open"),"Duration: "+duration(i.opened_at,i.closed_at||data.generated_at),"Observed evidence: "+i.detail,"Current diagnosis: "+(s&&!i.closed_at?diagnose(s,data.services)[0]:"Review historical evidence; root cause not confirmed."),"Follow-up: identify owner, validate root cause and prevention action.");}
+ const a=el("a"),url=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"}));a.href=url;a.download="infrawatch-incident-review.md";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 async function update(){
- if(busy)return;busy=true;try{const w=Number($("window").value);if(isDemo)data={...demo,generated_at:now(),services:demo.services.map(s=>summarizeService(s,w))};else{const r=await fetch("/api/status?window="+w,{cache:"no-store"});if(!r.ok)throw Error("status");data=await r.json();}$("connection").textContent="";render();}catch{$("connection").textContent="Unable to retrieve status. Showing last available results.";}finally{busy=false;}
+ if(busy)return;busy=true;try{const w=Number($("window").value);if(isDemo)data={...demo,generated_at:now(),services:demo.services.map(s=>summarizeService(s,w)),resources:{cpu_pct:32,memory_pct:61,disk_pct:48,source:"Illustrative simulated resource readings; not device telemetry."}};else{const r=await fetch("/api/status?window="+w,{cache:"no-store"});if(!r.ok)throw Error("status");data=await r.json();}$("connection").textContent="";render();}catch{$("connection").textContent="Unable to retrieve status. Showing last available results.";}finally{busy=false;}
 }
 $("refresh").addEventListener("click",update);$("window").addEventListener("change",update);$("statusFilter").addEventListener("change",()=>{if(data)renderTable()});$("runbookService").addEventListener("change",()=>{selected=$("runbookService").value;renderRunbook()});
 $("simulateDown").addEventListener("click",()=>drill("down"));$("simulateSlow").addEventListener("click",()=>drill("degraded"));$("simulateRecovery").addEventListener("click",()=>drill("operational"));

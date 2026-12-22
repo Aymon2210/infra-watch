@@ -1,5 +1,29 @@
 [
- {"name":"Employee directory","category":"Identity & workplace","type":"http","url":"http://directory:8001/health","warn_ms":500},
- {"name":"IT support portal","category":"Business technology","type":"http","url":"http://support:8001/health","warn_ms":500},
- {"name":"Directory network path","category":"Network connectivity","type":"tcp","host":"directory","port":8001,"warn_ms":150}
+  {
+    "name": "Employee directory",
+    "category": "Identity & workplace",
+    "type": "http",
+    "url": "http://directory:8001/health",
+    "warn_ms": 500,
+    "depends_on": [
+      "Directory network path"
+    ]
+  },
+  {
+    "name": "IT support portal",
+    "category": "Business technology",
+    "type": "http",
+    "url": "http://support:8001/health",
+    "warn_ms": 500,
+    "depends_on": []
+  },
+  {
+    "name": "Directory network path",
+    "category": "Network connectivity",
+    "type": "tcp",
+    "host": "directory",
+    "port": 8001,
+    "warn_ms": 150,
+    "depends_on": []
+  }
 ]
