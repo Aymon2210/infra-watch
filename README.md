@@ -2,7 +2,9 @@
 
 ## New: Incident Investigation Lab
 
-**[Open measured incident case study](https://aymon2210.github.io/infra-watch/)** · [Run the investigation yourself](incident-lab/README.md)
+**[Try the interactive incident workbench (recorded evidence)](https://aymon2210.github.io/infra-watch/)** · [Measured incident report](https://aymon2210.github.io/infra-watch/evidence-report.html) · [Run the investigation yourself](incident-lab/README.md)
+
+Run `cd incident-lab && python workbench.py` to launch the real interactive Python-backed workbench locally at http://127.0.0.1:4173/. It sends regular real probes and fault controls alter the actual isolated processes and database. The public GitHub Pages workbench clearly labels its controls as recorded evidence, since Pages cannot host the Python server.
 
 A synthetic telecom activation gateway calls a subscriber registry that writes to SQLite. Three controlled failure drills execute actual local HTTP/TCP connections, induce a real transaction lock, and record correlated logs. The public case viewer replays the measured output of one local run, not live production data. Run the script and tests to verify the results yourself. 
 

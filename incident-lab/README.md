@@ -2,6 +2,20 @@
 
 A reproducible local telecommunications-themed reliability exercise. The system is **not a real operator provisioning system**. It executes genuine HTTP requests, actual TCP connections and SQLite writes for a synthetic subscriber. The case viewer is a static replay of measured evidence, not a live production dashboard.
 
+## Run the live workbench
+
+From this folder, run:
+
+```sh
+python workbench.py
+```
+
+Open http://127.0.0.1:4173/ in your browser. It launches the two isolated service processes, sends a genuine synthetic activation probe every two seconds, and shows their actual HTTP/TCP results, correlated logs and independent SQLite write verification. Inject one fault, press Investigate, restore, then export the incident evidence. The local server binds only to loopback and only accepts allowlisted actions using a random session token. Stop with Ctrl+C. Do not expose this unauthenticated lab to the public internet.
+
+The [public workbench](https://aymon2210.github.io/infra-watch/) is an explicitly marked **recorded evidence replay** because GitHub Pages cannot execute Python. It uses real previously measured results, not live processes. [Original measured report](https://aymon2210.github.io/infra-watch/evidence-report.html).
+
+Run `python -m unittest -v test_workbench` to exercise the HTTP control API from a separate client, including the invalid-token and overlapping-fault protections.
+
 ## Run it yourself
 
 Requires Python 3.12; no third-party dependencies. From this folder:
