@@ -8,7 +8,7 @@ class Element{
  fire(k){this.events[k]()}
 }
 test("simulation: outage and recovery, objective breach, state filter",()=>{
- const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const html=fs.readFileSync(path.join(root,"simulation.html"),"utf8");
  const elements=Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m=>[m[1],new Element()]));
  elements.window.value="30";elements.statusFilter.value="all";
  const doc={documentElement:{dataset:{demo:"true"}},getElementById:id=>elements[id],createElement:()=>new Element()};

@@ -1,0 +1,639 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-25T07:49:49.926+00:00",
+  "source": "Actual local Python subprocess and SQLite drill; synthetic subscriber only",
+  "latency_threshold_ms": 300,
+  "incident_count": 3,
+  "incidents": [
+    {
+      "name": "Registry process terminated",
+      "controlled_fault": "Registry OS process stopped; loopback TCP connection refused.",
+      "started": "2026-12-25T07:49:48.977+00:00",
+      "injected": "2026-12-25T07:49:48.978+00:00",
+      "restoring": "2026-12-25T07:49:48.981+00:00",
+      "before": {
+        "timestamp": "2026-12-25T07:49:48.963+00:00",
+        "request_id": "71e0573d13654159",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.1
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.41
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 2.29,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 1.44,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 9.1,
+          "body": {
+            "request_id": "71e0573d13654159",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:48.976+00:00",
+            "service": "gateway",
+            "request_id": "71e0573d13654159",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 7.87
+          },
+          {
+            "time": "2026-12-25T07:49:48.976+00:00",
+            "service": "registry",
+            "request_id": "71e0573d13654159",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.67,
+            "duration_ms": 0.78
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "observed": {
+        "timestamp": "2026-12-25T07:49:48.978+00:00",
+        "request_id": "6e8373ea29774cfc",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.18
+        },
+        "registry_tcp": {
+          "reachable": false,
+          "duration_ms": 0.05
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 1.1,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": null,
+          "duration_ms": 0.19,
+          "body": {
+            "error": "unreachable_or_timeout"
+          }
+        },
+        "activation": {
+          "status": 503,
+          "duration_ms": 1.6,
+          "body": {
+            "request_id": "6e8373ea29774cfc",
+            "result": "failed",
+            "error": "registry_unreachable_or_timeout"
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:48.981+00:00",
+            "service": "gateway",
+            "request_id": "6e8373ea29774cfc",
+            "operation": "call_registry",
+            "status": 503,
+            "error": "registry_unreachable_or_timeout",
+            "duration_ms": 0.35
+          }
+        ],
+        "diagnosis": {
+          "code": "registry_unreachable",
+          "confidence": "localized",
+          "evidence": [
+            "Gateway accepted TCP and returned HTTP 503.",
+            "Registry TCP probe failed.",
+            "Correlated gateway log recorded registry connection failure."
+          ],
+          "next_step": "Inspect registry process and network path. Restart only after verifying the failed component."
+        },
+        "activation_persisted": false
+      },
+      "recovered": {
+        "timestamp": "2026-12-25T07:49:49.084+00:00",
+        "request_id": "894de608511c417c",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.1
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.04
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 1.31,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 0.83,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 3.3,
+          "body": {
+            "request_id": "894de608511c417c",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.089+00:00",
+            "service": "gateway",
+            "request_id": "894de608511c417c",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 1.69
+          },
+          {
+            "time": "2026-12-25T07:49:49.089+00:00",
+            "service": "registry",
+            "request_id": "894de608511c417c",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.38,
+            "duration_ms": 0.45
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "detection_elapsed_ms": 4.52,
+      "recovery_verified_ms": 108.82
+    },
+    {
+      "name": "Database write blocked",
+      "controlled_fault": "A separate SQLite connection intentionally held a write transaction.",
+      "started": "2026-12-25T07:49:49.097+00:00",
+      "injected": "2026-12-25T07:49:49.097+00:00",
+      "restoring": "2026-12-25T07:49:49.255+00:00",
+      "before": {
+        "timestamp": "2026-12-25T07:49:49.090+00:00",
+        "request_id": "e898183ffa9c4870",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.08
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.04
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 1.83,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 1.01,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 3.46,
+          "body": {
+            "request_id": "e898183ffa9c4870",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.096+00:00",
+            "service": "registry",
+            "request_id": "e898183ffa9c4870",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.73,
+            "duration_ms": 0.79
+          },
+          {
+            "time": "2026-12-25T07:49:49.097+00:00",
+            "service": "gateway",
+            "request_id": "e898183ffa9c4870",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 2.41
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "observed": {
+        "timestamp": "2026-12-25T07:49:49.097+00:00",
+        "request_id": "2f0e312ed6f04e04",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.08
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.16
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 0.82,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 0.79,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 503,
+          "duration_ms": 155.55,
+          "body": {
+            "request_id": "2f0e312ed6f04e04",
+            "result": "failed",
+            "error": "registry_http_503"
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.253+00:00",
+            "service": "registry",
+            "request_id": "2f0e312ed6f04e04",
+            "operation": "registry_request",
+            "status": 503,
+            "error": "database_locked",
+            "db_write_ms": 152.27,
+            "duration_ms": 152.32
+          },
+          {
+            "time": "2026-12-25T07:49:49.254+00:00",
+            "service": "gateway",
+            "request_id": "2f0e312ed6f04e04",
+            "operation": "call_registry",
+            "status": 503,
+            "error": "registry_http_503",
+            "duration_ms": 154.19
+          }
+        ],
+        "diagnosis": {
+          "code": "database_write_lock",
+          "confidence": "direct_error",
+          "evidence": [
+            "Gateway and registry TCP probes succeeded.",
+            "Activation returned HTTP 503.",
+            "Correlated registry log reports a real SQLite lock error."
+          ],
+          "next_step": "Identify and release the blocking transaction; verify successful writes."
+        },
+        "activation_persisted": false
+      },
+      "recovered": {
+        "timestamp": "2026-12-25T07:49:49.255+00:00",
+        "request_id": "d0eb4e7c34df4b70",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.53
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.06
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 1.13,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 0.85,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 3.54,
+          "body": {
+            "request_id": "d0eb4e7c34df4b70",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.260+00:00",
+            "service": "registry",
+            "request_id": "d0eb4e7c34df4b70",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.81,
+            "duration_ms": 0.88
+          },
+          {
+            "time": "2026-12-25T07:49:49.261+00:00",
+            "service": "gateway",
+            "request_id": "d0eb4e7c34df4b70",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 2.7
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "detection_elapsed_ms": 157.74,
+      "recovery_verified_ms": 6.41
+    },
+    {
+      "name": "Slow registry requests",
+      "controlled_fault": "Registry deliberately waited 650 ms before writing. Not a measured CPU or database overload.",
+      "started": "2026-12-25T07:49:49.265+00:00",
+      "injected": "2026-12-25T07:49:49.265+00:00",
+      "restoring": "2026-12-25T07:49:49.921+00:00",
+      "before": {
+        "timestamp": "2026-12-25T07:49:49.261+00:00",
+        "request_id": "2174206f0aac400b",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.08
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.04
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 0.85,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 0.86,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 2.18,
+          "body": {
+            "request_id": "2174206f0aac400b",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.265+00:00",
+            "service": "gateway",
+            "request_id": "2174206f0aac400b",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 1.33
+          },
+          {
+            "time": "2026-12-25T07:49:49.265+00:00",
+            "service": "registry",
+            "request_id": "2174206f0aac400b",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.29,
+            "duration_ms": 0.35
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "observed": {
+        "timestamp": "2026-12-25T07:49:49.265+00:00",
+        "request_id": "7c6054a314a4473e",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.07
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.04
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 0.8,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 0.76,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 653.21,
+          "body": {
+            "request_id": "7c6054a314a4473e",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.919+00:00",
+            "service": "registry",
+            "request_id": "7c6054a314a4473e",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.84,
+            "duration_ms": 651.07
+          },
+          {
+            "time": "2026-12-25T07:49:49.920+00:00",
+            "service": "gateway",
+            "request_id": "7c6054a314a4473e",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 652.26
+          }
+        ],
+        "diagnosis": {
+          "code": "registry_latency",
+          "confidence": "localized",
+          "evidence": [
+            "Activation succeeded but exceeded the lab latency threshold.",
+            "Registry request took 651.07 ms; the database write portion took 0.84 ms."
+          ],
+          "next_step": "Compare registry processing with database write time; inspect registry logs and resource metrics. Timing localizes the bottleneck but does not establish the ultimate cause."
+        },
+        "activation_persisted": true
+      },
+      "recovered": {
+        "timestamp": "2026-12-25T07:49:49.921+00:00",
+        "request_id": "841eddc56fa54846",
+        "gateway_tcp": {
+          "reachable": true,
+          "duration_ms": 0.25
+        },
+        "registry_tcp": {
+          "reachable": true,
+          "duration_ms": 0.04
+        },
+        "gateway_health": {
+          "status": 200,
+          "duration_ms": 1.09,
+          "body": {
+            "service": "gateway",
+            "state": "alive"
+          }
+        },
+        "registry_health": {
+          "status": 200,
+          "duration_ms": 1.07,
+          "body": {
+            "service": "registry",
+            "state": "alive"
+          }
+        },
+        "activation": {
+          "status": 200,
+          "duration_ms": 2.58,
+          "body": {
+            "request_id": "841eddc56fa54846",
+            "result": "activated",
+            "error": null
+          }
+        },
+        "trace": [
+          {
+            "time": "2026-12-25T07:49:49.925+00:00",
+            "service": "gateway",
+            "request_id": "841eddc56fa54846",
+            "operation": "call_registry",
+            "status": 200,
+            "error": null,
+            "duration_ms": 1.72
+          },
+          {
+            "time": "2026-12-25T07:49:49.925+00:00",
+            "service": "registry",
+            "request_id": "841eddc56fa54846",
+            "operation": "registry_request",
+            "status": 200,
+            "error": null,
+            "db_write_ms": 0.44,
+            "duration_ms": 0.52
+          }
+        ],
+        "diagnosis": {
+          "code": "healthy",
+          "confidence": "observed",
+          "evidence": [
+            "Activation returned HTTP 200 within the lab latency threshold."
+          ],
+          "next_step": "Continue monitoring."
+        },
+        "activation_persisted": true
+      },
+      "detection_elapsed_ms": 655.18,
+      "recovery_verified_ms": 5.4
+    }
+  ],
+  "limitations": [
+    "Immediate probe after injected fault, not continuous production on-call MTTD.",
+    "Recovery measurement includes restore action and successful verification request.",
+    "A short test run is not a production SLA or statistical benchmark.",
+    "Diagnostics use correlated application logs and two TCP probes, not a full distributed tracing platform."
+  ]
+}

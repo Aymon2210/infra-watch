@@ -1,0 +1,9 @@
+services:
+  investigation:
+    build: .
+    network_mode: none
+    init: true
+    volumes:
+      - evidence:/evidence
+volumes:
+  evidence:

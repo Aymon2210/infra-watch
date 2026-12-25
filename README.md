@@ -1,10 +1,20 @@
 # InfraWatch
 
+## New: Incident Investigation Lab
+
+**[Open measured incident case study](https://aymon2210.github.io/infra-watch/)** · [Run the investigation yourself](incident-lab/README.md)
+
+A synthetic telecom activation gateway calls a subscriber registry that writes to SQLite. Three controlled failure drills execute actual local HTTP/TCP connections, induce a real transaction lock, and record correlated logs. The public case viewer replays the measured output of one local run, not live production data. Run the script and tests to verify the results yourself. 
+
+---
+
+## Original uptime-monitoring lab
+
 **Corporate IT reliability and incident-response lab**
 
 An operations console for monitoring internal workplace systems, distinguishing network connectivity from application health, recording latency and availability, and following incidents through recovery.
 
-**[Open the interactive dashboard](https://aymon2210.github.io/infra-watch/)** · [Automated checks](https://github.com/Aymon2210/infra-watch/actions)
+**[Open the original interactive simulation](https://aymon2210.github.io/infra-watch/simulation.html)** · [Automated checks](https://github.com/Aymon2210/infra-watch/actions)
 
 The live demo is a browser-only simulation. The local monitoring stack runs separately.
 
@@ -14,7 +24,7 @@ The live demo is a browser-only simulation. The local monitoring stack runs sepa
 - Detects elevated latency and outages with consecutive-sample thresholds, consolidating failures into incident episodes.
 - Stores check history and incident state in SQLite; exposes a read-only JSON API and CSV export.
 - Provides a responsive service inventory, availability history, latency metrics, incident timeline, sample-based reliability objectives, triage runbook and exportable shift handover.
-- Includes an interactive browser-only simulation (`index.html`) with outage, latency and recovery controls.
+- Includes an interactive browser-only simulation (`simulation.html`) with outage, latency and recovery controls.
 - Includes Docker Compose, repeatable incident drills, automated tests and a CI workflow.
 - Maps configured service dependencies, presents CPU/memory/disk telemetry, and generates evidence-based diagnostic hypotheses.
 - Includes a session-local alert acknowledgement inbox, simulated guided recovery and downloadable incident reviews.
@@ -37,7 +47,7 @@ A successful TCP connection does not guarantee a healthy application. The failur
 
 ## Quick start
 
-Open `index.html` directly in a browser for the interactive synthetic demo. No server or account needed.
+Open `simulation.html` directly in a browser for the interactive synthetic demo. No server or account needed.
 
 For real local monitoring, use Docker Compose:
 
